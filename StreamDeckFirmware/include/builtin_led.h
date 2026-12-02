@@ -1,4 +1,4 @@
 #pragma once
 
-void initButtons();
-void toggleBtn(bool state);
+void initLed();
+void setLed(bool state);
