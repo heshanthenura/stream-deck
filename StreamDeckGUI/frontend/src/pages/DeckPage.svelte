@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
+    import { Actions as ActionsService } from '../../bindings/streamdeckgui/internal/actions';
     import { AudioService } from '../../bindings/streamdeckgui/internal/audio';
     import { ConfigService } from '../../bindings/streamdeckgui/internal/config';
     import { connection } from './connection.svelte';
@@ -101,6 +102,7 @@
 
     function pressKey(index: number) {
         const key = keys[index];
+        ActionsService.TestKey(index).catch((err) => console.error('test key failed:', err));
         key.down = true;
         setTimeout(() => (key.down = false), 150);
     }
