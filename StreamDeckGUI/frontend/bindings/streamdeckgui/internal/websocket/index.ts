@@ -5,3 +5,7 @@ import * as WebSocketService from "./websocketservice.js";
 export {
     WebSocketService
 };
+
+export type {
+    Message
+} from "./models.js";
