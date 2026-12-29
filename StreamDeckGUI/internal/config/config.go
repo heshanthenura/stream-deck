@@ -18,6 +18,8 @@ type Key struct {
 	Action string `json:"action"`
 	Value  string `json:"value"`
 	Cap    string `json:"cap"`
+
+	Enabled bool `json:"enabled"`
 }
 
 type Config struct {

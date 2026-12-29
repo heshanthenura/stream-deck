@@ -1,10 +1,10 @@
 {
   "keys": [
-    { "name": "Mic", "action": "mic", "value": "", "cap": "Tomato" },
-    { "name": "OBS", "action": "app", "value": "OBS Studio", "cap": "Chalk" },
-    { "name": "Play", "action": "play", "value": "", "cap": "Marigold" },
-    { "name": "Screenshot", "action": "keys", "value": "Win + Shift + S", "cap": "Sky" },
-    { "name": "Discord", "action": "app", "value": "Discord", "cap": "Slate" },
-    { "name": "Lock", "action": "keys", "value": "Win + L", "cap": "Mint" }
+    { "name": "", "action": "", "value": "", "cap": "Tomato", "enabled": true },
+    { "name": "", "action": "", "value": "", "cap": "Chalk", "enabled": true },
+    { "name": "", "action": "", "value": "", "cap": "Marigold", "enabled": true },
+    { "name": "", "action": "", "value": "", "cap": "Sky", "enabled": true },
+    { "name": "", "action": "", "value": "", "cap": "Slate", "enabled": false },
+    { "name": "", "action": "", "value": "", "cap": "Mint", "enabled": false }
   ]
 }
