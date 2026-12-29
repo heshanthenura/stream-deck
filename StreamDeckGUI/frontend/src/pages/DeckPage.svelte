@@ -5,7 +5,7 @@
     import { connection } from './connection.svelte';
 
     type Status = 'idle' | 'connecting' | 'connected' | 'failed';
-    type Action = 'app' | 'keys' | 'fkey' | 'play' | 'mic';
+    type Action = '' | 'mute' | 'app' | 'keys' | 'fkey' | 'play' | 'mic';
 
     const caps = {
         Tomato: { side: '#a93620', top: '#d04a30', ink: '#ffffff' },
@@ -17,7 +17,14 @@
     };
     type CapName = keyof typeof caps;
 
-    type Key = { name: string; action: Action; value: string; cap: CapName; down: boolean };
+    type Key = { name: string; action: Action; value: string; cap: CapName; enabled: boolean; down: boolean };
+
+    const positions = [[1, 2], [2, 2], [3, 2], [2, 1], [1, 1], [3, 1]];
+
+    function place(i: number) {
+        const [column, row] = positions[i] ?? [1, 3];
+        return `grid-column: ${column}; grid-row: ${row}`;
+    }
 
     const statusText = { idle: 'Not connected', connecting: 'Connecting', connected: 'Connected', failed: 'Could not connect' };
     const functionKeys = Array.from({ length: 24 }, (_, i) => `F${i + 1}`);
@@ -28,7 +35,7 @@
     let saveTimer: ReturnType<typeof setTimeout>;
 
     function plain(list: Key[]) {
-        return list.map(({ name, action, value, cap }) => ({ name, action, value, cap }));
+        return list.map(({ name, action, value, cap, enabled }) => ({ name, action, value, cap, enabled }));
     }
 
     async function loadKeys() {
@@ -98,7 +105,16 @@
         setTimeout(() => (key.down = false), 150);
     }
 
+    function clearKey() {
+        current.name = '';
+        current.action = '';
+        current.value = '';
+    }
+
     function describe(key: Key) {
+        if (!key.enabled) return 'Disabled';
+        if (key.action === '') return 'No action';
+        if (key.action === 'mute') return 'Mutes the volume';
         if (key.action === 'app') return key.value ? `Opens ${key.value}` : 'No app yet';
         if (key.action === 'keys') return key.value || 'No shortcut yet';
         if (key.action === 'fkey') return `Presses ${key.value}`;
@@ -188,10 +204,11 @@
                 </div>
                 <div class="keys">
                     {#each keys as key, i}
-                        <div>
+                        <div style={place(i)}>
                             <button
                                 type="button"
                                 class="key"
+                                disabled={!key.enabled}
                                 data-down={key.down}
                                 aria-pressed={i === selected}
                                 aria-label="Edit key {i + 1}, {key.name || 'no name'}"
@@ -199,7 +216,7 @@
                                 onclick={() => (selected = i)}
                             >
                                 <span class="face">
-                                    {key.name}
+                                    {key.name || `Key ${i + 1}`}
                                 </span>
                             </button>
                             <p class="note">{describe(key)}</p>
@@ -217,6 +234,8 @@
                         <input id="name" maxlength="18" autocomplete="off" bind:value={current.name} />
                         <label for="action">Action</label>
                         <select id="action" value={current.action} onchange={changeAction}>
+                            <option value="">None</option>
+                            <option value="mute">Mute the volume</option>
                             <option value="app">Open an app</option>
                             <option value="keys">Press a shortcut</option>
                             <option value="fkey">Press a function key</option>
@@ -238,6 +257,7 @@
                             </select>
                         {/if}
                         <button type="button" class="quiet test" onclick={() => pressKey(selected)}>Test key</button>
+                        <button type="button" class="quiet clear" onclick={clearKey}>Clear</button>
                     </div>
                 </section>
                 {/if}
@@ -293,6 +313,7 @@
     }
     .key[data-down='true'] .face, .key:active .face { transform: translateY(5px); }
     .key[aria-pressed='true'] { outline: 3px solid #eef3f1; outline-offset: 4px; }
+    .key:disabled { opacity: 0.35; cursor: not-allowed; }
     .key:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
     .note { margin-top: 11px; font-size: 15px; color: var(--panel-soft); overflow-wrap: anywhere; }
     .knob { display: block; width: 100%; touch-action: none; cursor: grab; border-radius: 20px; }
@@ -303,7 +324,7 @@
 
     .form { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 12px 16px; align-items: center; margin-top: 16px; }
     .form label { color: var(--soft); }
-    .test { grid-column: 2; justify-self: start; }
+    .test, .clear { grid-column: 2; justify-self: start; }
 
     @media (max-width: 800px) {
         .layout { grid-template-columns: minmax(0, 1fr); }
