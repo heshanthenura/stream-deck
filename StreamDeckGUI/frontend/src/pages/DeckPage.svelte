@@ -1,154 +1,280 @@
 <script lang="ts">
-  import { onMount } from "svelte";
-  import { AudioService } from "../../bindings/streamdeckgui/internal/audio";
+    type Status = 'idle' | 'connecting' | 'connected' | 'failed';
+    type Action = 'app' | 'keys' | 'fkey' | 'play' | 'mic';
 
-  let volume = 50;
-  let isMuted = false;
+    const caps = {
+        Tomato: { side: '#a93620', top: '#d04a30', ink: '#ffffff' },
+        Chalk: { side: '#c3c2b8', top: '#f1f0e8', ink: '#14333c' },
+        Marigold: { side: '#c1851a', top: '#f3b63f', ink: '#14333c' },
+        Sky: { side: '#5a94b6', top: '#8fc6e4', ink: '#14333c' },
+        Slate: { side: '#3f565e', top: '#5a747d', ink: '#ffffff' },
+        Mint: { side: '#5a9a76', top: '#8fd0a9', ink: '#14333c' },
+    };
+    type CapName = keyof typeof caps;
 
-  onMount(async () => {
-    try {
-      volume = await AudioService.GetVolume();
-    } catch (err) {
-      console.error("Failed to get initial volume:", err);
+    type Key = { name: string; action: Action; value: string; cap: CapName; down: boolean };
+
+    const icons: Record<Action, string> = {
+        app: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 9h18',
+        keys: 'M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8',
+        fkey: 'M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zM10 17V8h5M10 12.5h4',
+        play: 'M4 5l9 7-9 7zM17 5v14M21 5v14',
+        mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
+    };
+    const statusText = { idle: 'Not connected', connecting: 'Connecting', connected: 'Connected', failed: 'Could not connect' };
+    const functionKeys = Array.from({ length: 24 }, (_, i) => `F${i + 1}`);
+    const ticks = Array.from({ length: 31 }, (_, i) => i);
+
+    let keys = $state<Key[]>([
+        { name: 'Mic', action: 'mic', value: '', cap: 'Tomato', down: false },
+        { name: 'OBS', action: 'app', value: 'OBS Studio', cap: 'Chalk', down: false },
+        { name: 'Play', action: 'play', value: '', cap: 'Marigold', down: false },
+        { name: 'Screenshot', action: 'keys', value: 'Win + Shift + S', cap: 'Sky', down: false },
+        { name: 'Discord', action: 'app', value: 'Discord', cap: 'Slate', down: false },
+        { name: 'Lock', action: 'keys', value: 'Win + L', cap: 'Mint', down: false },
+    ]);
+    let status = $state<Status>('idle');
+    let selected = $state(0);
+    let volume = $state(64);
+    let muted = $state(false);
+
+    const current = $derived(keys[selected]);
+    const shown = $derived(muted ? 0 : volume);
+
+    function setVolume(value: number) {
+        volume = Math.max(0, Math.min(100, Math.round(value)));
+        muted = false;
     }
-  });
 
-  async function handleVolumeChange(event: Event) {
-    const target = event.target as HTMLInputElement;
-    volume = Number(target.value);
-    try {
-      await AudioService.SetVolume(volume);
-      if (volume > 0 && isMuted) {
-        isMuted = false;
-      }
-    } catch (err) {
-      console.error("Failed to set volume:", err);
+    function toggleMute() {
+        muted = !muted;
     }
-  }
 
-  async function handleToggleMute() {
-    try {
-      isMuted = await AudioService.ToggleMute();
-    } catch (err) {
-      console.error("Failed to toggle mute:", err);
+    function pressKey(index: number) {
+        const key = keys[index];
+        key.down = true;
+        setTimeout(() => (key.down = false), 150);
     }
-  }
+
+    function describe(key: Key) {
+        if (key.action === 'app') return key.value ? `Opens ${key.value}` : 'No app yet';
+        if (key.action === 'keys') return key.value || 'No shortcut yet';
+        if (key.action === 'fkey') return `Presses ${key.value}`;
+        if (key.action === 'play') return 'Plays or pauses';
+        return 'Mutes the microphone';
+    }
+
+    function changeAction(e: Event & {currentTarget: HTMLSelectElement}) {
+        current.action = e.currentTarget.value as Action;
+        current.value = current.action === 'fkey' ? 'F13' : '';
+    }
+
+    function recordShortcut(e: KeyboardEvent) {
+        if (e.key === 'Tab') return;
+        e.preventDefault();
+        if (['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) return;
+        const main = e.key === ' ' ? 'Space' : e.key.length === 1 ? e.key.toUpperCase() : e.key;
+        current.value = [e.ctrlKey && 'Ctrl', e.metaKey && 'Win', e.altKey && 'Alt', e.shiftKey && 'Shift', main].filter(Boolean).join(' + ');
+    }
+    let last: number | null = null;
+    let raw = 0;
+    function angle(e: PointerEvent & {currentTarget: SVGElement}) {
+        const r = e.currentTarget.getBoundingClientRect();
+        return (Math.atan2(e.clientY - r.top - r.width / 2, e.clientX - r.left - r.width / 2) * 180) / Math.PI;
+    }
+    function grab(e: PointerEvent & {currentTarget: SVGElement}) {
+        last = angle(e);
+        raw = volume;
+        e.currentTarget.setPointerCapture(e.pointerId);
+    }
+    function turn(e: PointerEvent & {currentTarget: SVGElement}) {
+        if (last === null) return;
+        const a = angle(e);
+        const d = ((a - last + 540) % 360) - 180;
+        last = a;
+        raw = Math.max(0, Math.min(100, raw + d / 2.7));
+        if (d) setVolume(raw);
+    }
+    function release() {
+        last = null;
+    }
+    function nudge(e: KeyboardEvent) {
+        const to = ({ArrowUp: volume + 2, ArrowRight: volume + 2, ArrowDown: volume - 2, ArrowLeft: volume - 2, Home: 0, End: 100} as Record<string, number>)[e.key];
+        if (to === undefined) return;
+        e.preventDefault();
+        setVolume(to);
+    }
+    function wheel(e: WheelEvent) {
+        e.preventDefault();
+        setVolume(volume - Math.sign(e.deltaY) * 2);
+    }
 </script>
 
-<main class="min-h-screen bg-zinc-950 text-white flex items-center justify-center p-6">
-  <div class="w-full max-w-xs bg-zinc-900 border border-zinc-800 rounded-2xl p-6 shadow-xl flex flex-col gap-5">
+<svelte:head>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap" />
+</svelte:head>
 
-    <div class="flex items-center justify-between">
-      <span class="text-sm font-semibold tracking-wider uppercase text-zinc-400">
-        Master Audio
-      </span>
-      <span class="text-lg font-mono font-bold {isMuted ? 'text-red-400' : 'text-emerald-400'}">
-        {isMuted ? "MUTED" : `${volume}%`}
-      </span>
-    </div>
+<div class="page" data-status={status}>
+    <main>
+        <header>
+            <h1>Stream Deck</h1>
+            <span class="status" role="status"><i></i>{statusText[status]}</span>
+            <a class="link" href="/settings">Settings</a>
+        </header>
 
-    <div class="flex flex-col gap-2">
-      <input
-        type="range"
-        min="0"
-        max="100"
-        value={volume}
-        on:input={handleVolumeChange}
-        class="w-full h-2 bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-emerald-500"
-      />
-    </div>
+        <div class="layout">
+            <section class="deck" aria-label="Your deck">
+                <div class="dial">
+                    <output>{muted ? 'Muted' : `${volume}%`}</output>
+                    <svg
+                        class="knob" viewBox="0 0 200 172" role="slider" tabindex="0"
+                        aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow={shown} aria-valuetext={muted ? 'Muted' : `${volume}%`}
+                        onpointerdown={grab} onpointermove={turn} onpointerup={release} onpointercancel={release} onkeydown={nudge} onwheel={wheel}
+                    >
+                        {#each ticks as i}
+                            <line x1="100" y1="7" x2="100" y2="19" transform="rotate({-135 + i * 9} 100 100)"
+                                stroke={shown > 0 && (i / 30) * 100 <= shown ? '#f3b63f' : '#3f6771'} stroke-width="4.5" stroke-linecap="round" />
+                        {/each}
+                        <g transform="rotate({-135 + volume * 2.7} 100 100)">
+                            <circle cx="100" cy="100" r="66" fill="#0a1f26" />
+                            <circle cx="100" cy="100" r="61" fill="none" stroke="#5a747d" stroke-width="8" stroke-dasharray="5 4.58" />
+                            <circle cx="100" cy="100" r="54" fill="#f1f0e8" />
+                            <line x1="100" y1="54" x2="100" y2="76" stroke="#14333c" stroke-width="7" stroke-linecap="round" />
+                        </g>
+                    </svg>
+                    <button type="button" class="quiet mute" aria-pressed={muted} onclick={toggleMute}>Mute</button>
+                </div>
+                <div class="keys">
+                    {#each keys as key, i}
+                        <div>
+                            <button
+                                type="button"
+                                class="key"
+                                data-down={key.down}
+                                aria-pressed={i === selected}
+                                aria-label="Edit key {i + 1}, {key.name || 'no name'}"
+                                style="--side:{caps[key.cap].side};--top:{caps[key.cap].top};--on:{caps[key.cap].ink}"
+                                onclick={() => (selected = i)}
+                            >
+                                <span class="face">
+                                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={icons[key.action]} /></svg>
+                                    {key.name}
+                                </span>
+                            </button>
+                            <p class="note">{describe(key)}</p>
+                        </div>
+                    {/each}
+                </div>
+            </section>
 
-    <button
-      type="button"
-      on:click={handleToggleMute}
-      aria-pressed={isMuted}
-      class="mute group relative w-full flex items-center gap-4 p-3 pr-4 rounded-2xl border text-left cursor-pointer
-        transition-all duration-200 active:scale-[0.97]
-        focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400
-        {isMuted
-          ? 'bg-red-500/10 border-red-500/50 shadow-[0_0_28px_-6px_rgba(239,68,68,0.55)] hover:bg-red-500/15'
-          : 'bg-zinc-800/80 border-zinc-700 hover:border-emerald-500/60 hover:shadow-[0_0_28px_-8px_rgba(16,185,129,0.6)]'}"
-    >
-      <!-- icon tile -->
-      <span
-        class="relative shrink-0 size-12 grid place-items-center rounded-xl transition-colors duration-200
-          {isMuted
-            ? 'bg-red-500 text-white'
-            : 'bg-emerald-500/15 text-emerald-400 group-hover:bg-emerald-500 group-hover:text-zinc-950'}"
-      >
-        {#if isMuted}
-          <span class="ping absolute inset-0 rounded-xl bg-red-500"></span>
-        {/if}
-        <svg viewBox="0 0 24 24" class="relative size-6 fill-none stroke-current" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" fill-opacity="0.2" />
-          {#if isMuted}
-            <path class="draw" d="M17 9l5 6M22 9l-5 6" />
-          {:else}
-            <path class="wave w1" d="M16.5 8.5a5 5 0 0 1 0 7" />
-            <path class="wave w2" d="M19 6a8.5 8.5 0 0 1 0 12" />
-          {/if}
-        </svg>
-      </span>
-
-      <!-- text -->
-      <span class="flex-1 min-w-0 flex flex-col leading-tight">
-        <span class="font-semibold text-[15px] {isMuted ? 'text-red-300' : 'text-zinc-100'}">
-          {isMuted ? "Unmute audio" : "Mute audio"}
-        </span>
-        <span class="text-xs mt-0.5 {isMuted ? 'text-red-300/70' : 'text-zinc-500'}">
-          {isMuted ? "Output is silenced" : "Output is live"}
-        </span>
-      </span>
-
-      <!-- switch -->
-      <span
-        class="relative shrink-0 w-11 h-6 rounded-full transition-colors duration-200
-          {isMuted ? 'bg-red-500' : 'bg-zinc-700'}"
-        aria-hidden="true"
-      >
-        <span
-          class="absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow transition-transform duration-200
-            {isMuted ? 'translate-x-5' : ''}"
-        ></span>
-      </span>
-    </button>
-
-  </div>
-</main>
+            <div>
+                <section>
+                    <h2>Key {selected + 1}</h2>
+                    <div class="form">
+                        <label for="name">Name</label>
+                        <input id="name" maxlength="18" autocomplete="off" bind:value={current.name} />
+                        <label for="action">Action</label>
+                        <select id="action" value={current.action} onchange={changeAction}>
+                            <option value="app">Open an app</option>
+                            <option value="keys">Press a shortcut</option>
+                            <option value="fkey">Press a function key</option>
+                            <option value="play">Play or pause</option>
+                            <option value="mic">Mute the microphone</option>
+                        </select>
+                        {#if current.action === 'app'}
+                            <label for="value">App</label>
+                            <input id="value" placeholder="App name or path" autocomplete="off" bind:value={current.value} />
+                        {:else if current.action === 'keys'}
+                            <label for="shortcut">Shortcut</label>
+                            <input id="shortcut" readonly placeholder="Click here, then press the keys" value={current.value} onkeydown={recordShortcut} />
+                        {:else if current.action === 'fkey'}
+                            <label for="fkey">Key</label>
+                            <select id="fkey" bind:value={current.value}>
+                                {#each functionKeys as name}
+                                    <option value={name}>{name}</option>
+                                {/each}
+                            </select>
+                        {/if}
+                        <button type="button" class="quiet test" onclick={() => pressKey(selected)}>Test key</button>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+</div>
 
 <style>
-  .wave {
-    animation: pulse-wave 1.8s ease-in-out infinite;
-  }
-  .w2 {
-    animation-delay: 0.25s;
-  }
-  @keyframes pulse-wave {
-    0%, 100% { opacity: 0.25; }
-    50% { opacity: 1; }
-  }
+    :global(body) { margin: 0; }
+    .page {
+        color-scheme: light dark;
+        --bg: light-dark(#e6ebe9, #122a31);
+        --field: light-dark(#ffffff, #0c2027);
+        --ink: light-dark(#14333c, #eef3f1);
+        --soft: light-dark(#48626a, #a9bec2);
+        --line: light-dark(#b3c2c1, #3b565e);
+        --panel: light-dark(#17414c, #0b1e24);
+        --panel-soft: #b4cbcf;
+        --focus: light-dark(#17414c, #f3b63f);
+        min-height: 100dvh; background: var(--bg); color: var(--ink); font: 16px/1.45 Barlow, 'Segoe UI', sans-serif;
+    }
+    .page, .page * { box-sizing: border-box; min-width: 0; }
+    main { max-width: 1160px; margin: auto; padding: 18px clamp(16px, 3vw, 32px) 44px; }
+    h1, h2, p { margin: 0; padding: 0; }
+    h1, h2 { font-size: 21px; font-weight: 600; }
+    button, input, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    input, select { width: 100%; height: 46px; padding: 0 13px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 
-  .draw {
-    stroke-dasharray: 16;
-    stroke-dashoffset: 16;
-    animation: draw-x 0.25s ease-out forwards;
-  }
-  @keyframes draw-x {
-    to { stroke-dashoffset: 0; }
-  }
+    header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-bottom: 22px; }
+    .status { margin-left: auto; display: flex; align-items: center; gap: 9px; color: var(--soft); }
+    .status i { width: 11px; height: 11px; border: 2px solid currentColor; border-radius: 50%; }
+    [data-status='connecting'] .status i { border-color: #f3b63f; }
+    [data-status='connected'] .status i { background: #3f9e63; border-color: #3f9e63; }
+    [data-status='failed'] .status i { background: #d04a30; border-color: #d04a30; }
+    .link, .quiet {
+        display: flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 6px;
+        background: transparent; color: inherit; font-weight: 500; text-decoration: none;
+    }
+    .link:hover, .quiet:hover { border-color: currentColor; }
 
-  .ping {
-    animation: ping-ring 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
-  }
-  @keyframes ping-ring {
-    0% { transform: scale(1); opacity: 0.5; }
-    75%, 100% { transform: scale(1.5); opacity: 0; }
-  }
+    .layout { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(28px, 4vw, 52px); align-items: start; }
+    .deck { padding: clamp(18px, 2.6vw, 30px); border-radius: 22px; background: var(--panel); color: #eef3f1; --focus: #f3b63f; --line: #51757e; }
+    .dial { display: grid; grid-template-columns: 1fr minmax(0, 210px) 1fr; gap: 12px; align-items: center; margin-bottom: 26px; }
+    .keys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px clamp(12px, 1.8vw, 20px); }
+    .key { container-type: inline-size; display: block; width: 100%; aspect-ratio: 1; padding: 4% 7% 12%; border: 0; border-radius: 14px; background: var(--side); text-align: left; }
+    .face {
+        display: flex; flex-direction: column; justify-content: space-between; height: 100%; padding: 11%;
+        border-radius: 10px; background: var(--top); color: var(--on); font-size: clamp(12px, 12cqw, 20px); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere;
+        transition: transform 0.07s;
+    }
+    .key[data-down='true'] .face, .key:active .face { transform: translateY(5px); }
+    .key[aria-pressed='true'] { outline: 3px solid #eef3f1; outline-offset: 4px; }
+    .key:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+    .icon { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .note { margin-top: 11px; font-size: 15px; color: var(--panel-soft); overflow-wrap: anywhere; }
+    .knob { display: block; width: 100%; touch-action: none; cursor: grab; border-radius: 20px; }
+    .knob:active { cursor: grabbing; }
+    output { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .mute { justify-self: end; }
+    .mute[aria-pressed='true'] { background: #f1f0e8; color: #14333c; }
 
-  @media (prefers-reduced-motion: reduce) {
-    .wave, .draw, .ping { animation: none; }
-    .wave { opacity: 1; }
-    .draw { stroke-dashoffset: 0; }
-    .ping { display: none; }
-  }
+    .form { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 12px 16px; align-items: center; margin-top: 16px; }
+    .form label { color: var(--soft); }
+    .test { grid-column: 2; justify-self: start; }
+
+    @media (max-width: 800px) {
+        .layout { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 560px) {
+        .link { margin-left: auto; }
+        .status { order: 1; width: 100%; }
+        .dial { grid-template-columns: 1fr minmax(0, 150px) 1fr; gap: 8px; }
+        output { font-size: 24px; }
+        .icon { width: 26px; height: 26px; }
+        .face { padding: 7%; }
+        .note { font-size: 14px; }
+        .form { grid-template-columns: 74px minmax(0, 1fr); }
+    }
+    @media (prefers-reduced-motion: reduce) { .face { transition: none; } }
 </style>
