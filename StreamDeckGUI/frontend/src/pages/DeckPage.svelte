@@ -119,7 +119,7 @@
         <header>
             <h1>Stream Deck</h1>
             <span class="status" role="status"><i></i>{statusText[status]}</span>
-            <a class="link" href="/settings">Settings</a>
+            <a class="link" href="#/settings">Settings</a>
         </header>
 
         <div class="layout">

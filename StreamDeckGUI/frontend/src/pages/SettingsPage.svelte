@@ -49,7 +49,7 @@
 <div class="page" data-status={connection.status}>
     <main>
         <header>
-            <a class="back" href="/">
+            <a class="back" href="#/">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>Back
             </a>
             <h1>Settings</h1>
