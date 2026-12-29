@@ -2,7 +2,7 @@ package main
 
 import (
 	"embed"
-	"fmt"
+	"streamdeckgui/internal/actions"
 	"streamdeckgui/internal/audio"
 	"streamdeckgui/internal/websocket"
 
@@ -38,16 +38,17 @@ func main() {
 	// 'Bind' is a list of Go struct instances. The frontend has access to the methods of these instances.
 	// 'Mac' options tailor the application when running an macOS.
 
+	audioService := &audio.AudioService{}
 	ws := &websocket.WebSocketService{}
-	ws.OnMessage = func(msg websocket.Message) {
-		fmt.Printf("got: %+v\n", msg)
-	}
+	act := &actions.Actions{Audio: audioService}
+
+	ws.OnMessage = act.Handle
 
 	app := application.New(application.Options{
 		Name:        "StreamDeckGUI",
 		Description: "A demo of using raw HTML & CSS",
 		Services: []application.Service{
-			application.NewService(&audio.AudioService{}),
+			application.NewService(audioService),
 			application.NewService(ws),
 		},
 		Assets: application.AssetOptions{
