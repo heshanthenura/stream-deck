@@ -3,6 +3,7 @@ module streamdeckgui
 go 1.26.0
 
 require (
+	github.com/gorilla/websocket v1.5.3
 	github.com/itchyny/volume-go v0.2.3
 	github.com/wailsapp/wails/v3 v3.0.0
 )
