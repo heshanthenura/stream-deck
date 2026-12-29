@@ -1,4 +1,8 @@
 <script lang="ts">
+    import { onMount } from 'svelte';
+    import { AudioService } from '../../bindings/streamdeckgui/internal/audio';
+    import { connection } from './connection.svelte';
+
     type Status = 'idle' | 'connecting' | 'connected' | 'failed';
     type Action = 'app' | 'keys' | 'fkey' | 'play' | 'mic';
 
@@ -33,7 +37,7 @@
         { name: 'Discord', action: 'app', value: 'Discord', cap: 'Slate', down: false },
         { name: 'Lock', action: 'keys', value: 'Win + L', cap: 'Mint', down: false },
     ]);
-    let status = $state<Status>('idle');
+    const status = $derived(connection.status as Status);
     let selected = $state(0);
     let volume = $state(64);
     let muted = $state(false);
@@ -42,13 +46,33 @@
     const shown = $derived(muted ? 0 : volume);
 
     function setVolume(value: number) {
-        volume = Math.max(0, Math.min(100, Math.round(value)));
+        const next = Math.max(0, Math.min(100, Math.round(value)));
         muted = false;
+        if (next === volume) return;
+        volume = next;
+        AudioService.SetVolume(next).catch((err) => console.error('set volume failed:', err));
     }
 
     function toggleMute() {
-        muted = !muted;
+        AudioService.ToggleMute()
+            .then((m) => (muted = m))
+            .catch((err) => console.error('toggle mute failed:', err));
     }
+
+    async function syncVolume() {
+        if (last !== null) return;
+        try {
+            volume = await AudioService.GetVolume();
+        } catch (err) {
+            console.error('get volume failed:', err);
+        }
+    }
+
+    onMount(() => {
+        syncVolume();
+        const timer = setInterval(syncVolume, 1000);
+        return () => clearInterval(timer);
+    });
 
     function pressKey(index: number) {
         const key = keys[index];
