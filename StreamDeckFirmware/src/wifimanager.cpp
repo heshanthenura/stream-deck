@@ -2,6 +2,8 @@
 #include <ESP8266WiFi.h>
 #include "wifimanager.h"
 #include "wifi_config.h"
+#include "builtin_led.h"
+#include "log.h"
 
 static WiFiEventHandler onDisc;
 
@@ -15,25 +17,31 @@ bool connectWifi()
   delay(100);
 
   onDisc = WiFi.onStationModeDisconnected([](const WiFiEventStationModeDisconnected &e)
-                                          { Serial.printf("\n[WiFi Event] Disconnected, reason = %d\n", e.reason); });
+                                          { logPrintf("[WiFi Event] Disconnected, reason = %d", e.reason); });
 
-  Serial.printf("Trying SSID: [%s]\n", WIFI_SSID);
+  logPrintf("Trying SSID: [%s]", WIFI_SSID);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+
+  logPrintf("LED: slow blink (connecting)");
+  setBlink(400);
 
   unsigned long start = millis();
   while (WiFi.status() != WL_CONNECTED)
   {
+    updateLed();
     if (millis() - start > WIFI_TIMEOUT_MS)
     {
-      Serial.printf("\nFailed, status = %d\n", WiFi.status());
+      logPrintf("Failed, status = %d", WiFi.status());
+      logPrintf("LED: fast blink (failed to connect)");
+      setBlink(120);
       return false;
     }
     delay(250);
-    Serial.print(".");
   }
 
-  Serial.print("\nIP: ");
-  Serial.println(WiFi.localIP());
+  logPrintf("LED: solid on (connected)");
+  setLed(true);
+  logPrintf("IP: %s", WiFi.localIP().toString().c_str());
   return true;
 }
 
