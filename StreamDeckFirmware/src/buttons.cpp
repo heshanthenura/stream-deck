@@ -1,7 +1,7 @@
 #include <Arduino.h>
 #include "buttons.h"
 
-static const uint8_t BUTTON_PINS[] = {D1, D2, D5, D6, D7};
+static const uint8_t BUTTON_PINS[] = {D1, D2, D3, D7};
 static const unsigned long DEBOUNCE_MS = 20;
 
 static const uint8_t COUNT = sizeof(BUTTON_PINS) / sizeof(BUTTON_PINS[0]);
