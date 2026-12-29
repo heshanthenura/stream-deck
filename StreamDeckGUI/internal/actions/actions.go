@@ -4,23 +4,57 @@ import (
 	"fmt"
 
 	"streamdeckgui/internal/audio"
+	"streamdeckgui/internal/config"
 	"streamdeckgui/internal/websocket"
 )
 
 const volumeStep = 2
 
 type Actions struct {
-	Audio *audio.AudioService
+	Audio  *audio.AudioService
+	Config *config.ConfigService
 }
 
 func (a *Actions) Handle(msg websocket.Message) {
 	switch msg.Type {
 	case "hello":
 		fmt.Println("[actions] deck says hello")
+	case "btn":
+		if msg.State == 1 {
+			a.button(msg.ID)
+		}
 	case "enc":
 		a.encoder(msg.Direction)
 	default:
 		fmt.Printf("[actions] unknown message: %+v\n", msg)
+	}
+}
+
+func (a *Actions) button(id int) {
+	keys, err := a.Config.GetKeys()
+	if err != nil {
+		report("load keys", err)
+		return
+	}
+	if id < 0 || id >= len(keys) {
+		fmt.Printf("[actions] button %d has no key in config\n", id)
+		return
+	}
+
+	if !keys[id].Enabled {
+		fmt.Printf("[actions] button %d is disabled\n", id)
+		return
+	}
+
+	switch keys[id].Action {
+	case "":
+		fmt.Printf("[actions] button %d has no action\n", id)
+	case "mute":
+		muted, err := a.Audio.ToggleMute()
+		report("toggle mute", err)
+		fmt.Printf("[actions] button %d: muted=%v\n", id, muted)
+	default:
+		fmt.Printf("[actions] button %d: action %q not implemented yet\n", id, keys[id].Action)
 	}
 }
 

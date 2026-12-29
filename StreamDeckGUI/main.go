@@ -41,7 +41,8 @@ func main() {
 
 	audioService := &audio.AudioService{}
 	ws := &websocket.WebSocketService{}
-	act := &actions.Actions{Audio: audioService}
+	configService := &config.ConfigService{}
+	act := &actions.Actions{Audio: audioService, Config: configService}
 
 	ws.OnMessage = act.Handle
 
@@ -51,7 +52,7 @@ func main() {
 		Services: []application.Service{
 			application.NewService(audioService),
 			application.NewService(ws),
-			application.NewService(&config.ConfigService{}),
+			application.NewService(configService),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
