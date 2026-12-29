@@ -1,6 +1,7 @@
 <script lang="ts">
     import { onMount } from 'svelte';
     import { AudioService } from '../../bindings/streamdeckgui/internal/audio';
+    import { ConfigService } from '../../bindings/streamdeckgui/internal/config';
     import { connection } from './connection.svelte';
 
     type Status = 'idle' | 'connecting' | 'connected' | 'failed';
@@ -18,25 +19,41 @@
 
     type Key = { name: string; action: Action; value: string; cap: CapName; down: boolean };
 
-    const icons: Record<Action, string> = {
-        app: 'M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM3 9h18',
-        keys: 'M4 6h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8',
-        fkey: 'M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3zM10 17V8h5M10 12.5h4',
-        play: 'M4 5l9 7-9 7zM17 5v14M21 5v14',
-        mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
-    };
     const statusText = { idle: 'Not connected', connecting: 'Connecting', connected: 'Connected', failed: 'Could not connect' };
     const functionKeys = Array.from({ length: 24 }, (_, i) => `F${i + 1}`);
     const ticks = Array.from({ length: 31 }, (_, i) => i);
 
-    let keys = $state<Key[]>([
-        { name: 'Mic', action: 'mic', value: '', cap: 'Tomato', down: false },
-        { name: 'OBS', action: 'app', value: 'OBS Studio', cap: 'Chalk', down: false },
-        { name: 'Play', action: 'play', value: '', cap: 'Marigold', down: false },
-        { name: 'Screenshot', action: 'keys', value: 'Win + Shift + S', cap: 'Sky', down: false },
-        { name: 'Discord', action: 'app', value: 'Discord', cap: 'Slate', down: false },
-        { name: 'Lock', action: 'keys', value: 'Win + L', cap: 'Mint', down: false },
-    ]);
+    let keys = $state<Key[]>([]);
+    let lastSaved = '';
+    let saveTimer: ReturnType<typeof setTimeout>;
+
+    function plain(list: Key[]) {
+        return list.map(({ name, action, value, cap }) => ({ name, action, value, cap }));
+    }
+
+    async function loadKeys() {
+        try {
+            const loaded = await ConfigService.GetKeys();
+            keys = loaded.map((k) => ({ ...k, action: k.action as Action, cap: k.cap as CapName, down: false }));
+            lastSaved = JSON.stringify(plain(keys));
+        } catch (err) {
+            console.error('load keys failed:', err);
+        }
+    }
+
+    $effect(() => {
+        const data = JSON.stringify(plain(keys));
+        if (!lastSaved || data === lastSaved) return;
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(async () => {
+            try {
+                await ConfigService.SaveKeys(JSON.parse(data));
+                lastSaved = data;
+            } catch (err) {
+                console.error('save keys failed:', err);
+            }
+        }, 300);
+    });
     const status = $derived(connection.status as Status);
     let selected = $state(0);
     let volume = $state(64);
@@ -69,6 +86,7 @@
     }
 
     onMount(() => {
+        loadKeys();
         syncVolume();
         const timer = setInterval(syncVolume, 1000);
         return () => clearInterval(timer);
@@ -181,7 +199,6 @@
                                 onclick={() => (selected = i)}
                             >
                                 <span class="face">
-                                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={icons[key.action]} /></svg>
                                     {key.name}
                                 </span>
                             </button>
@@ -192,6 +209,7 @@
             </section>
 
             <div>
+                {#if current}
                 <section>
                     <h2>Key {selected + 1}</h2>
                     <div class="form">
@@ -222,6 +240,7 @@
                         <button type="button" class="quiet test" onclick={() => pressKey(selected)}>Test key</button>
                     </div>
                 </section>
+                {/if}
             </div>
         </div>
     </main>
@@ -275,7 +294,6 @@
     .key[data-down='true'] .face, .key:active .face { transform: translateY(5px); }
     .key[aria-pressed='true'] { outline: 3px solid #eef3f1; outline-offset: 4px; }
     .key:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
-    .icon { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
     .note { margin-top: 11px; font-size: 15px; color: var(--panel-soft); overflow-wrap: anywhere; }
     .knob { display: block; width: 100%; touch-action: none; cursor: grab; border-radius: 20px; }
     .knob:active { cursor: grabbing; }
@@ -295,7 +313,6 @@
         .status { order: 1; width: 100%; }
         .dial { grid-template-columns: 1fr minmax(0, 150px) 1fr; gap: 8px; }
         output { font-size: 24px; }
-        .icon { width: 26px; height: 26px; }
         .face { padding: 7%; }
         .note { font-size: 14px; }
         .form { grid-template-columns: 74px minmax(0, 1fr); }
