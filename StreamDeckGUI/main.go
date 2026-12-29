@@ -53,6 +53,7 @@ func main() {
 			application.NewService(audioService),
 			application.NewService(ws),
 			application.NewService(configService),
+			application.NewService(act),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),

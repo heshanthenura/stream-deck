@@ -30,6 +30,10 @@ func (a *Actions) Handle(msg websocket.Message) {
 	}
 }
 
+func (a *Actions) TestKey(id int) {
+	a.button(id)
+}
+
 func (a *Actions) button(id int) {
 	keys, err := a.Config.GetKeys()
 	if err != nil {
@@ -53,6 +57,9 @@ func (a *Actions) button(id int) {
 		muted, err := a.Audio.ToggleMute()
 		report("toggle mute", err)
 		fmt.Printf("[actions] button %d: muted=%v\n", id, muted)
+	case "fkey":
+		report("press "+keys[id].Value, pressFunctionKey(keys[id].Value))
+		fmt.Printf("[actions] button %d: pressed %s\n", id, keys[id].Value)
 	default:
 		fmt.Printf("[actions] button %d: action %q not implemented yet\n", id, keys[id].Action)
 	}
