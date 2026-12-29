@@ -4,6 +4,7 @@ import (
 	"embed"
 	"streamdeckgui/internal/actions"
 	"streamdeckgui/internal/audio"
+	"streamdeckgui/internal/config"
 	"streamdeckgui/internal/websocket"
 
 	"log"
@@ -50,6 +51,7 @@ func main() {
 		Services: []application.Service{
 			application.NewService(audioService),
 			application.NewService(ws),
+			application.NewService(&config.ConfigService{}),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),

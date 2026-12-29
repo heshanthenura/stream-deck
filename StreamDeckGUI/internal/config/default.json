@@ -1,0 +1,10 @@
+{
+  "keys": [
+    { "name": "Mic", "action": "mic", "value": "", "cap": "Tomato" },
+    { "name": "OBS", "action": "app", "value": "OBS Studio", "cap": "Chalk" },
+    { "name": "Play", "action": "play", "value": "", "cap": "Marigold" },
+    { "name": "Screenshot", "action": "keys", "value": "Win + Shift + S", "cap": "Sky" },
+    { "name": "Discord", "action": "app", "value": "Discord", "cap": "Slate" },
+    { "name": "Lock", "action": "keys", "value": "Win + L", "cap": "Mint" }
+  ]
+}
