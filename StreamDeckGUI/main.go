@@ -1,8 +1,9 @@
 package main
 
 import (
-	"streamdeckgui/internal/audio"
 	"embed"
+	"streamdeckgui/internal/audio"
+	"streamdeckgui/internal/websocket"
 
 	"log"
 	"time"
@@ -40,6 +41,7 @@ func main() {
 		Description: "A demo of using raw HTML & CSS",
 		Services: []application.Service{
 			application.NewService(&audio.AudioService{}),
+			application.NewService(&websocket.WebSocketService{}),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
