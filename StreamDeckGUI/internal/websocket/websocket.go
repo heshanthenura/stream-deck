@@ -1,13 +1,22 @@
 package websocket
 
 import (
+	"encoding/json"
 	"fmt"
 
 	"github.com/gorilla/websocket"
 )
 
+type Message struct {
+	Type      string `json:"t"`
+	ID        int    `json:"id"`
+	State     int    `json:"s"`
+	Direction string `json:"d"`
+}
+
 type WebSocketService struct {
-	conn *websocket.Conn
+	conn      *websocket.Conn
+	OnMessage func(Message) `json:"-"`
 }
 
 func (s *WebSocketService) Connect(ip string, port string) error {
@@ -18,8 +27,29 @@ func (s *WebSocketService) Connect(ip string, port string) error {
 		return fmt.Errorf("could not connect: %w", err)
 	}
 
+	fmt.Println("[ws] connected to", ip+":"+port)
 	s.conn = conn
+	go s.readLoop(conn)
 	return nil
+}
+
+func (s *WebSocketService) readLoop(conn *websocket.Conn) {
+	for {
+		_, data, err := conn.ReadMessage()
+		if err != nil {
+			fmt.Println("[ws] read stopped:", err)
+			return
+		}
+		fmt.Printf("[ws] raw: %s\n", data)
+		var msg Message
+		if err := json.Unmarshal(data, &msg); err != nil {
+			fmt.Println("[ws] bad json:", err)
+			continue
+		}
+		if s.OnMessage != nil {
+			s.OnMessage(msg)
+		}
+	}
 }
 
 func (s *WebSocketService) Disconnect() {
