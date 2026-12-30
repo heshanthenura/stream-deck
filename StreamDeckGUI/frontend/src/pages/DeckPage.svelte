@@ -88,6 +88,7 @@
         if (last !== null) return;
         try {
             volume = await AudioService.GetVolume();
+            muted = await AudioService.GetMuted();
         } catch (err) {
             console.error('get volume failed:', err);
         }

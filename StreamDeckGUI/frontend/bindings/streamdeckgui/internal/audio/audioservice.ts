@@ -5,6 +5,10 @@
 // @ts-ignore: Unused imports
 import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wailsio/runtime";
 
+export function GetMuted(): $CancellablePromise<boolean> {
+    return $Call.ByID(3004049984);
+}
+
 export function GetVolume(): $CancellablePromise<number> {
     return $Call.ByID(1026770975);
 }

@@ -19,6 +19,10 @@ func (s *AudioService) SetVolume(level int) error {
 	return volume.SetVolume(level)
 }
 
+func (s *AudioService) GetMuted() (bool, error) {
+	return volume.GetMuted()
+}
+
 func (s *AudioService) ToggleMute() (bool, error) {
 	muted, err := volume.GetMuted()
 	if err != nil {
