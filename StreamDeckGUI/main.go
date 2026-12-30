@@ -63,6 +63,9 @@ func main() {
 		},
 	})
 
+	act.OnVolume = func(level int) { app.Event.Emit("volume", level) }
+	act.OnMuted = func(muted bool) { app.Event.Emit("muted", muted) }
+
 	// Create a new window with the necessary options.
 	// 'Title' is the title of the window.
 	// 'Mac' options tailor the window when running on macOS.

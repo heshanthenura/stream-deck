@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
+    import { Events } from '@wailsio/runtime';
     import { Actions as ActionsService } from '../../bindings/streamdeckgui/internal/actions';
     import { AudioService } from '../../bindings/streamdeckgui/internal/audio';
     import { ConfigService } from '../../bindings/streamdeckgui/internal/config';
@@ -110,12 +111,18 @@
         loadKeys();
         syncVolume();
         const timer = setInterval(syncVolume, 1000);
+        const offVolume = Events.On('volume', (e) => {
+            if (last === null) volume = e.data as number;
+        });
+        const offMuted = Events.On('muted', (e) => (muted = e.data as boolean));
         const observer = new ResizeObserver(fit);
         observer.observe(stage);
         observer.observe(deckEl);
         fit();
         return () => {
             clearInterval(timer);
+            offVolume();
+            offMuted();
             observer.disconnect();
         };
     });

@@ -13,6 +13,9 @@ const volumeStep = 2
 type Actions struct {
 	Audio  *audio.AudioService
 	Config *config.ConfigService
+
+	OnVolume func(level int)  `json:"-"`
+	OnMuted  func(muted bool) `json:"-"`
 }
 
 func (a *Actions) Handle(msg websocket.Message) {
@@ -57,6 +60,9 @@ func (a *Actions) button(id int) {
 		muted, err := a.Audio.ToggleMute()
 		report("toggle mute", err)
 		fmt.Printf("[actions] button %d: muted=%v\n", id, muted)
+		if err == nil && a.OnMuted != nil {
+			a.OnMuted(muted)
+		}
 	case "fkey":
 		report("press "+keys[id].Value, pressFunctionKey(keys[id].Value))
 		fmt.Printf("[actions] button %d: pressed %s\n", id, keys[id].Value)
@@ -80,7 +86,11 @@ func (a *Actions) encoder(dir string) {
 		return
 	}
 	vol = max(0, min(100, vol))
-	report("set volume", a.Audio.SetVolume(vol))
+	err = a.Audio.SetVolume(vol)
+	report("set volume", err)
+	if err == nil && a.OnVolume != nil {
+		a.OnVolume(vol)
+	}
 }
 
 func report(what string, err error) {
