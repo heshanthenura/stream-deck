@@ -2,6 +2,8 @@
 
 A DIY stream deck: an ESP8266 with 4 buttons and a rotary encoder, plus a Windows desktop app that runs actions when you press them.
 
+![Stream Deck app](docs/screenshot.png)
+
 ```
 ESP8266 (websocket server)  <--- ws://<deck-ip>:81 --->  StreamDeckGUI (Wails app, client)
 ```
