@@ -43,7 +43,7 @@
 </script>
 
 <svelte:head>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&display=swap" />
 </svelte:head>
 
 <div class="page" data-status={connection.status}>
@@ -72,19 +72,25 @@
                 {/if}
             </div>
             <svg class="picture" viewBox="0 0 440 130" aria-hidden="true">
-                <rect x="4" y="14" width="124" height="80" rx="8" fill="#0d2a32" stroke="#7fa0a7" stroke-width="4" />
-                <path d="M66 96v18M40 116h52" stroke="#7fa0a7" stroke-width="4" stroke-linecap="round" />
+                <defs>
+                    <linearGradient id="wire" x1="0" y1="0" x2="1" y2="0">
+                        <stop offset="0" stop-color="#b46bff" />
+                        <stop offset="1" stop-color="#ff8aa1" />
+                    </linearGradient>
+                </defs>
+                <rect x="4" y="14" width="124" height="80" rx="10" fill="#14161d" stroke="#555c72" stroke-width="3" />
+                <path d="M66 96v18M40 116h52" stroke="#555c72" stroke-width="4" stroke-linecap="round" />
                 <path class="link" d="M142 58H252" />
                 {#if connection.status === 'failed'}
-                    <path d="M188 49l18 18M206 49l-18 18" stroke="#ff8f78" stroke-width="5" stroke-linecap="round" />
+                    <path d="M188 49l18 18M206 49l-18 18" stroke="#ff8aa1" stroke-width="5" stroke-linecap="round" />
                 {/if}
                 <g class="deck">
-                    <rect x="266" y="20" width="170" height="76" rx="13" fill="#0d2a32" stroke="#7fa0a7" stroke-width="4" />
-                    <rect x="280" y="31" width="28" height="25" rx="5" fill="#d04a30" />
-                    <rect x="314" y="31" width="28" height="25" rx="5" fill="#f1f0e8" />
-                    <rect x="280" y="60" width="28" height="25" rx="5" fill="#f3b63f" />
-                    <rect x="314" y="60" width="28" height="25" rx="5" fill="#8fc6e4" />
-                    <circle cx="394" cy="58" r="23" fill="#5a747d" />
+                    <rect x="266" y="20" width="170" height="76" rx="14" fill="#1c1f2a" stroke="#555c72" stroke-width="3" />
+                    <rect x="280" y="31" width="28" height="25" rx="6" fill="#303546" /><rect x="284" y="34" width="20" height="3" rx="1.5" fill="#d04a30" />
+                    <rect x="314" y="31" width="28" height="25" rx="6" fill="#303546" /><rect x="318" y="34" width="20" height="3" rx="1.5" fill="#f1f0e8" />
+                    <rect x="280" y="60" width="28" height="25" rx="6" fill="#303546" /><rect x="284" y="63" width="20" height="3" rx="1.5" fill="#f3b63f" />
+                    <rect x="314" y="60" width="28" height="25" rx="6" fill="#303546" /><rect x="318" y="63" width="20" height="3" rx="1.5" fill="#8fc6e4" />
+                    <circle cx="394" cy="58" r="23" fill="#303546" stroke="#b46bff" stroke-opacity="0.6" stroke-width="2" />
                     <path d="M394 41v10" stroke="#fff" stroke-width="4" stroke-linecap="round" />
                 </g>
             </svg>
@@ -117,63 +123,70 @@
 </div>
 
 <style>
-    :global(body) { margin: 0; }
+    :global(body) { margin: 0; background: #181a2b; }
     .page {
-        color-scheme: light dark;
-        --bg: light-dark(#e6ebe9, #122a31);
-        --field: light-dark(#ffffff, #0c2027);
-        --ink: light-dark(#14333c, #eef3f1);
-        --soft: light-dark(#48626a, #a9bec2);
-        --line: light-dark(#b3c2c1, #3b565e);
-        --panel: light-dark(#17414c, #0b1e24);
-        --focus: light-dark(#17414c, #f3b63f);
+        --ink: #eceffa;
+        --soft: #a3aac0;
+        --line: #3a3f58;
+        --well: #14161f;
+        --orchid: #b46bff;
+        --coral: #ff8aa1;
+        --focus: #c9a2ff;
         --pad: clamp(24px, 4vw, 48px);
-        min-height: 100dvh; background: var(--bg); color: var(--ink); font: 16px/1.45 Barlow, 'Segoe UI', sans-serif;
+        min-height: 100dvh; color: var(--ink); font: 16px/1.45 Barlow, 'Segoe UI', sans-serif;
+        background: radial-gradient(90% 60% at 50% 0%, #3b2a6b 0%, #23233f 48%, #181a2b 100%) fixed;
     }
     .page, .page * { box-sizing: border-box; min-width: 0; }
-    main { max-width: 1160px; margin: auto; padding: 18px clamp(16px, 3vw, 32px) 44px; }
+    main { max-width: 1120px; margin: auto; padding: 22px clamp(16px, 3vw, 32px) 48px; }
     h1, h2, p { margin: 0; }
-    h1, h2 { font-size: 21px; font-weight: 600; }
+    h1, h2 { font-family: 'Chakra Petch', Barlow, sans-serif; font-weight: 700; letter-spacing: 0.01em; }
+    h1 { font-size: 24px; }
+    h2 { font-size: 20px; }
     button, input { font: inherit; color: inherit; }
     :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 
-    header { display: flex; align-items: center; gap: 18px; margin-bottom: 22px; }
+    header { display: flex; align-items: center; gap: 18px; margin-bottom: 26px; }
     .back {
-        display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 6px;
+        display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 18px; border: 1px solid var(--line); border-radius: 999px;
         color: inherit; font-weight: 500; text-decoration: none;
     }
-    .back:hover, .stop:hover { border-color: currentColor; }
+    .back:hover, .stop:hover { border-color: var(--orchid); }
     .back svg { width: 18px; height: 18px; margin-left: -4px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
     .panel {
         display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(20px, 3vw, 40px); align-items: center;
-        padding: var(--pad); border-radius: 22px; background: var(--panel); color: #eef3f1;
+        padding: var(--pad); border-radius: 26px; color: #e9ecf5;
+        background: radial-gradient(70% 90% at 70% 40%, #33265a 0%, #1a1c27 60%, #14161d 100%);
+        box-shadow: 0 30px 50px -28px rgb(60 30 140 / 0.55), inset 0 0 0 1px #2d3243;
     }
-    .title { font-size: clamp(28px, 4vw, 42px); font-weight: 600; line-height: 1.1; }
-    .detail { margin-top: 10px; max-width: 36ch; color: #b4cbcf; overflow-wrap: anywhere; }
+    .title { font: 700 clamp(28px, 4vw, 40px)/1.1 'Chakra Petch', sans-serif; text-shadow: 0 0 22px rgb(180 107 255 / 0.5); }
+    .detail { margin-top: 10px; max-width: 36ch; color: #aeb4c8; overflow-wrap: anywhere; }
     .picture { display: block; width: 100%; fill: none; }
-    .link { stroke: #5f8189; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1 13.5; }
+    .link { stroke: #4a5068; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1 13.5; }
     .deck { opacity: 0.45; transition: opacity 0.3s; }
-    [data-status='connecting'] .link { stroke: #f3b63f; animation: travel 0.5s linear infinite; }
-    [data-status='connected'] .link { stroke: #f3b63f; stroke-dasharray: none; }
+    [data-status='connecting'] .link { stroke: var(--coral); animation: travel 0.5s linear infinite; }
+    [data-status='connected'] .link { stroke: url(#wire); stroke-dasharray: none; filter: drop-shadow(0 0 5px rgb(180 107 255 / 0.9)); }
     [data-status='connected'] .deck { opacity: 1; }
     @keyframes travel { to { stroke-dashoffset: -14.5; } }
 
     form { max-width: 560px; margin: 34px 0 0 var(--pad); }
     .row { display: grid; grid-template-columns: minmax(0, 1fr) 130px; gap: 16px; margin-top: 16px; }
     .row label { display: block; margin-bottom: 6px; color: var(--soft); }
-    .row input { width: 100%; height: 46px; padding: 0 13px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); }
-    .row input:disabled { background: transparent; color: var(--soft); }
-    .row input[aria-invalid='true'] { border: 2px solid light-dark(#b23a22, #ff8f78); }
-    .error { margin-top: 10px; color: light-dark(#a1301a, #ffa892); }
+    .row input {
+        width: 100%; height: 46px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--well);
+        box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.45);
+    }
+    .row input:disabled { background: transparent; color: var(--soft); box-shadow: none; }
+    .row input[aria-invalid='true'] { border: 2px solid #e5484d; }
+    .error { margin-top: 10px; color: #ff9aa2; }
     .error:empty { display: none; }
     .check { display: flex; align-items: center; gap: 11px; min-height: 44px; margin: 12px 0 16px; cursor: pointer; }
-    .check input { width: 20px; height: 20px; margin: 0; accent-color: light-dark(#17414c, #f3b63f); }
+    .check input { width: 20px; height: 20px; margin: 0; accent-color: #7c3aed; }
 
-    .go, .stop { min-width: 150px; height: 52px; padding: 0 26px; font-weight: 600; cursor: pointer; }
-    .go { padding-bottom: 6px; border: 0; border-radius: 8px; background: #f3b63f; color: #14333c; box-shadow: inset 0 -6px 0 #c1851a; }
-    .go:active { transform: translateY(3px); box-shadow: inset 0 -3px 0 #c1851a; }
-    .stop { border: 1px solid var(--line); border-radius: 6px; background: transparent; }
+    .go, .stop { min-width: 150px; height: 50px; padding: 0 26px; font-weight: 600; cursor: pointer; border-radius: 999px; }
+    .go { border: 0; color: #1a0f2b; background: linear-gradient(135deg, var(--orchid), var(--coral)); box-shadow: 0 10px 24px -10px rgb(180 107 255 / 0.95); }
+    .go:active { transform: translateY(2px); }
+    .stop { border: 1px solid var(--line); background: rgb(255 255 255 / 0.06); }
 
     @media (max-width: 600px) {
         .panel { grid-template-columns: minmax(0, 1fr); }
