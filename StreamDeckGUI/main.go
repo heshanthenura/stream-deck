@@ -46,6 +46,8 @@ func main() {
 
 	ws.OnMessage = act.Handle
 
+	var window *application.WebviewWindow
+
 	app := application.New(application.Options{
 		Name:        "StreamDeckGUI",
 		Description: "A demo of using raw HTML & CSS",
@@ -59,7 +61,11 @@ func main() {
 			Handler: application.AssetFileServerFS(assets),
 		},
 		Mac: application.MacOptions{
-			ApplicationShouldTerminateAfterLastWindowClosed: true,
+			ApplicationShouldTerminateAfterLastWindowClosed: false,
+		},
+		SingleInstance: &application.SingleInstanceOptions{
+			UniqueID:               instanceID(),
+			OnSecondInstanceLaunch: func(application.SecondInstanceData) { showWindow(window) },
 		},
 	})
 
@@ -71,8 +77,8 @@ func main() {
 	// 'Mac' options tailor the window when running on macOS.
 	// 'BackgroundColour' is the background colour of the window.
 	// 'URL' is the URL that will be loaded into the webview.
-	app.Window.NewWithOptions(application.WebviewWindowOptions{
-		Title: "Window 1",
+	window = app.Window.NewWithOptions(application.WebviewWindowOptions{
+		Title: "Stream Deck",
 		// Window sized to the golden ratio (1000 / 618 ≈ 1.618).
 		Width:  1000,
 		Height: 618,
@@ -84,6 +90,7 @@ func main() {
 		BackgroundColour: application.NewRGB(6, 7, 15),
 		URL:              "/",
 	})
+	setupTray(app, window)
 
 	// Create a goroutine that emits an event containing the current time every second.
 	// The frontend can listen to this event and update the UI accordingly.
