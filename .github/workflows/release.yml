@@ -1,0 +1,47 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+        working-directory: StreamDeckGUI
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: StreamDeckGUI/go.mod
+          cache-dependency-path: StreamDeckGUI/go.sum
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: StreamDeckGUI/frontend/package-lock.json
+
+      - name: Install Wails and NSIS
+        run: |
+          go install github.com/wailsapp/wails/v3/cmd/wails3@v3.0.0
+          choco install nsis -y --no-progress
+          echo 'C:\Program Files (x86)\NSIS' >> "$GITHUB_PATH"
+
+      - name: Set version from tag
+        run: sed -i "s/0\.1\.0/${GITHUB_REF_NAME#v}/" build/windows/info.json build/windows/nsis/wails_tools.nsh
+
+      - name: Build exe and installer
+        run: wails3 package INSTALL_SCOPE=user
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" bin/streamdeckgui.exe bin/StreamDeckGUI-amd64-installer.exe --title "$GITHUB_REF_NAME" --generate-notes

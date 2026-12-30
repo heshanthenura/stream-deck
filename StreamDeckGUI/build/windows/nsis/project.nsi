@@ -90,7 +90,11 @@ Section
     !insertmacro wails.webview2runtime
 
     SetOutPath $INSTDIR
-    
+
+    nsExec::Exec 'taskkill /F /IM "${PRODUCT_EXECUTABLE}"' # The app keeps running in the tray, which locks the exe
+    Pop $0
+    Sleep 500
+
     !insertmacro wails.files
 
     CreateShortcut "$SMPROGRAMS\${INFO_PRODUCTNAME}.lnk" "$INSTDIR\${PRODUCT_EXECUTABLE}"
@@ -105,9 +109,13 @@ SectionEnd
 Section "uninstall" 
     !insertmacro wails.setShellContext
 
+    nsExec::Exec 'taskkill /F /IM "${PRODUCT_EXECUTABLE}"' # The app keeps running in the tray, which locks the exe
+    Pop $0
+    Sleep 500
+
     RMDir /r "$AppData\${PRODUCT_EXECUTABLE}" # Remove the WebView2 DataPath
 
-    RMDir /r $INSTDIR
+    Delete "$INSTDIR\${PRODUCT_EXECUTABLE}"
 
     Delete "$SMPROGRAMS\${INFO_PRODUCTNAME}.lnk"
     Delete "$DESKTOP\${INFO_PRODUCTNAME}.lnk"
@@ -116,4 +124,6 @@ Section "uninstall"
     !insertmacro wails.unassociateCustomProtocols
 
     !insertmacro wails.deleteUninstaller
+
+    RMDir $INSTDIR # Only removes the folder if it is empty
 SectionEnd
