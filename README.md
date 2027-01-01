@@ -4,6 +4,8 @@ A DIY stream deck: an ESP8266 with 4 buttons and a rotary encoder, plus a Window
 
 ![Stream Deck app](docs/screenshot.png)
 
+[Watch the demo video](https://www.facebook.com/share/v/1NLa89bMsj/)
+
 ```
 ESP8266 (websocket server)  <--- ws://<deck-ip>:81 --->  StreamDeckGUI (Wails app, client)
 ```
